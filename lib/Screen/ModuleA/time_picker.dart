@@ -2,7 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class TimePicker extends StatefulWidget {
-  const TimePicker({super.key});
+  final void Function(int hour, int minute, bool pm) onDone;
+  const TimePicker({super.key, required this.onDone});
 
   @override
   State<TimePicker> createState() => _TimePickerState();
@@ -23,16 +24,15 @@ class _TimePickerState extends State<TimePicker> {
         mode = 1;
       } else {
         minute = i * 5;
+        widget.onDone(hour, minute, pm);
       }
     });
   }
 
-  // 시계 둘레에 놓이는 숫자 하나
   Widget number(int i) {
     final angle = (i * 30 - 90) * math.pi / 180;
     return Align(
       alignment: Alignment(math.cos(angle), math.sin(angle)),
-      // 누르면 onTap이 실행되는 영역
       child: GestureDetector(
         behavior: .opaque,
         onTap: () => pick(i),
@@ -44,7 +44,7 @@ class _TimePickerState extends State<TimePicker> {
               ? BoxDecoration(shape: .circle, border: .all(color: Colors.white))
               : null,
           child: Text(
-            '${i == 0 ? 12 : i}',
+            '${mode == 0 ? (i == 0 ? 12 : i) : i * 5}',
             style: const TextStyle(
               fontFamily: 'NanumMyeongjo',
               fontSize: 18,

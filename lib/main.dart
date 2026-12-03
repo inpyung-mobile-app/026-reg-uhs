@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:module_a/Screen/ModuleA/Module_A.dart';
 import 'globals.dart';
+import 'package:module_a/Screen/ModuleB/util_b.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await loadMoon();
   runApp(const maindisplay());
 }
 

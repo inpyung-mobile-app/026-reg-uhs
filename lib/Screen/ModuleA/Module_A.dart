@@ -9,6 +9,9 @@ import 'gender_button.dart';
 import 'progress_bar.dart';
 import 'calendar.dart';
 import 'package:module_a/Screen/ModuleA/unknown_button.dart';
+import 'start_button.dart';
+import 'confirm_page.dart';
+import 'package:module_a/Screen/ModuleB/home_page.dart';
 
 class ModuleA extends StatefulWidget {
   const ModuleA({super.key});
@@ -22,6 +25,19 @@ class _ModuleAState extends State<ModuleA> {
   String gender = '';
   String userName = "";
   int userAge = 0;
+  String birthDate = '';
+  String birthTime = '';
+  bool fromConfirm = false;
+  final fade = const Duration(milliseconds: 250);
+  String two(int n) => n.toString().padLeft(2, '0');
+  void next(int page) {
+    setState(() {
+      PageNumber = fromConfirm ? 6 : page;
+      fromConfirm = false;
+    });
+  }
+
+
   bool showMoon = false;
   bool showCloud1 = false;
   bool showCloud2 = false;
@@ -33,30 +49,31 @@ class _ModuleAState extends State<ModuleA> {
   bool showButton = false;
   bool showText = false;
 
+  void at(int ms, VoidCallback f) => Future.delayed(
+        Duration(milliseconds: ms),
+        () {
+          if (mounted) setState(f);
+        },
+      );
+
   @override
   void initState() {
     super.initState();
 
-    Future.delayed(const Duration(milliseconds: 100),
-            () => setState(() => showMoon = true));
-    Future.delayed(const Duration(milliseconds: 300),
-            () => setState(() => showCloud1 = true));
-    Future.delayed(const Duration(milliseconds: 400),
-            () => setState(() => showCloud2 = true));
-    Future.delayed(const Duration(milliseconds: 500),
-            () => setState(() => showCloud3 = true));
-    Future.delayed(const Duration(milliseconds: 600),
-            () => setState(() => showCloud4 = true));
-    Future.delayed(const Duration(milliseconds: 700),
-            () => setState(() => showCloud5 = true));
-    Future.delayed(const Duration(milliseconds: 900),
-            () => setState(() => showTitle = true));
-    Future.delayed(const Duration(milliseconds: 1100),
-            () => setState(() => showGraphic = true));
-    Future.delayed(const Duration(milliseconds: 1200),
-            () => setState(() => showText = true));
-    Future.delayed(const Duration(milliseconds: 1400),
-            () => setState(() => showButton = true));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      at(200, () => showMoon = true);
+      at(550, () {
+        showCloud1 = true;
+        showCloud2 = true;
+        showCloud3 = true;
+        showCloud4 = true;
+        showCloud5 = true;
+      });
+      at(850, () => showTitle = true);
+      at(1150, () => showGraphic = true);
+      at(1400, () => showText = true);
+      at(1650, () => showButton = true);
+    });
   }
 
   Widget imageWidget(
@@ -72,6 +89,7 @@ class _ModuleAState extends State<ModuleA> {
         double angle = 0.0,
         bool flipX = false,
       }) {
+
     return AnimatedPositioned(
       duration: Duration(milliseconds: duration),
       curve: Curves.easeOut,
@@ -97,6 +115,135 @@ class _ModuleAState extends State<ModuleA> {
     );
   }
 
+  Widget content() {
+    return switch (PageNumber) {
+      1 => Stack(
+        key: const ValueKey(1),
+        children: [
+          Positioned(
+            top: 320.5,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Textfield(
+                key: const ValueKey('name'),
+                hint: '이름을 입력해주세요.',
+                onValid: (name) {
+                  userName = name;
+                  next(2);
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+      2 => Stack(
+        key: const ValueKey(2),
+        children: [
+          Positioned(
+            top: 320.5,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Textfield(
+                key: const ValueKey('age'),
+                hint: '나이를 입력해주세요.',
+                isAge: true,
+                onValid: (age) {
+                  userAge = int.parse(age);
+                  next(3);
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+      3 => Stack(
+        key: const ValueKey(3),
+        children: [
+          Positioned(
+            top: 387,
+            left: 0,
+            right: 0,
+            child: Row(
+              mainAxisAlignment: .center,
+              children: [
+                Gender_Button(
+                  icon: 'lib/assets/icons/female_24dp_E3E3E3_FILL0_wght100_GRAD0_opsz24.svg',
+                  onTap: () {
+                    gender = 'female';
+                    next(4);
+                  },
+                ),
+                const SizedBox(width: 24),
+                Gender_Button(
+                  icon: 'lib/assets/icons/male_24dp_E3E3E3_FILL0_wght100_GRAD0_opsz24.svg',
+                  onTap: () {
+                    gender = 'male';
+                    next(4);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      4 => Stack(
+        key: const ValueKey(4),
+        children: [
+          Positioned(
+            top: 305,
+            left: 5,
+            right: 0,
+            child: Center(
+              child: Calendar(
+                age: userAge,
+                onSelect: (date) {
+                  birthDate = '${date.year}.${two(date.month)}.${two(date.day)}';
+                  next(5);
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+      5 => Stack(
+        key: const ValueKey(5),
+        children: [
+          Positioned(
+            top: 305,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: TimePicker(
+                onDone: (h, m, pm) {
+                  birthTime = '${two(h % 12 + (pm ? 12 : 0))}:${two(m)}';
+                  next(6);
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+      6 => KeyedSubtree(
+        key: const ValueKey(6),
+        child: ConfirmPage(
+          name: userName,
+          age: userAge,
+          gender: gender,
+          birthDate: birthDate,
+          birthTime: birthTime,
+          onEdit: (page) => setState(() {
+            fromConfirm = true;
+            PageNumber = page;
+          }),
+          onStart: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomePage())),
+        ),
+      ),
+      _ => SizedBox.shrink(key: ValueKey(PageNumber)),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -113,23 +260,23 @@ class _ModuleAState extends State<ModuleA> {
               ),
             ),
           ),
-          imageWidget(showMoon, 700, 144.6, 149, "lib/assets/images/moon.png",
+          imageWidget(showMoon, 350, 144.6, 149, "lib/assets/images/moon.png",
               top: -11, left: 1.7),
 
-          imageWidget(showCloud1, 600, 245, 245, "lib/assets/images/cloud.png",
+          imageWidget(showCloud1, 300, 245, 245, "lib/assets/images/cloud.png",
               right: -21, bottom: 19),
-          imageWidget(showCloud2, 600, 245, 245, "lib/assets/images/cloud.png",
+          imageWidget(showCloud2, 300, 245, 245, "lib/assets/images/cloud.png",
               left: -36, bottom: 6, angle: 10),
-          imageWidget(showCloud3, 600, 250, 250, "lib/assets/images/cloud.png",
+          imageWidget(showCloud3, 300, 250, 250, "lib/assets/images/cloud.png",
               left: -21, bottom: -66, angle: 11),
-          imageWidget(showCloud4, 600, 245, 245, "lib/assets/images/cloud.png",
+          imageWidget(showCloud4, 300, 245, 245, "lib/assets/images/cloud.png",
               right: -84, bottom: -18),
-          imageWidget(showCloud5, 600, 245, 245, "lib/assets/images/cloud.png",
+          imageWidget(showCloud5, 300, 245, 245, "lib/assets/images/cloud.png",
               right: 5, bottom: -85),
 
-          imageWidget(showTitle, 500, 209, 208, "lib/assets/images/Daily Tarot.png",
+          imageWidget(showTitle, 300, 209, 208, "lib/assets/images/Daily Tarot.png",
               right: 92, top: PageNumber == 0 ? 171 : 74),
-          imageWidget(showGraphic, 500, 61, 61, "lib/assets/images/graphic.png",
+          imageWidget(showGraphic, 250, 61, 61, "lib/assets/images/graphic.png",
               right: 164, top: PageNumber == 0 ? 292 : 194),
 
           Positioned(
@@ -137,7 +284,7 @@ class _ModuleAState extends State<ModuleA> {
             right: PageNumber == 0 ? 107.9 : PageNumber < 4 ? 118 : PageNumber >= 4 && PageNumber < 6 ? 92 : 64,
             child: AnimatedOpacity(
               opacity: showText ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 500),
+              duration: const Duration(milliseconds: 250),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 1200),
                 reverseDuration: const Duration(milliseconds: 200),
@@ -172,175 +319,84 @@ class _ModuleAState extends State<ModuleA> {
               ignoring: showButton == false,
               child: AnimatedOpacity(
                 opacity: showButton ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 500),
-                child: GestureDetector(
-                onTap: () {
-                  setState(() {
-                    showButton = false;
-                    PageNumber = 1;
-                  });
-                },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: .topLeft,
-                        end: .bottomCenter,
-                        colors: [Color(0xff84667A), Color(0xff3C1463)],
-                        stops: [0.1, 0.8],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Color(0x993E244F),
-                          blurRadius: 15,
-                          offset: Offset(0, 8),
-                        ),
-                      ],
-                      borderRadius: BorderRadius.circular(33),
-                    ),
-                    width: 195,
-                    height: 63,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsetsGeometry.only(left: 7),
-                          child: Text(
-                            '시작하기',
-                            style: TextStyle(
-                                fontFamily:'NanumMyeongjo',
-                                fontSize: 17.8,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                letterSpacing: -0.5
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 4),
-                        Transform.flip(
-                          flipX: true,
-                          child: SvgPicture.asset(
-                              'lib/assets/icons/arrow_back_ios_new_24dp_E3E3E3_FILL0_wght100_GRAD0_opsz24.svg',
-                            width: 27,
-                            height: 27,
-                          ),
-                        )
-                      ],
-                    ),
-                  )
+                duration: const Duration(milliseconds: 300),
+                child: StartButton(
+                  onTap: () {
+                    setState(() {
+                      showButton = false;
+                      PageNumber = 1;
+                    });
+                  },
                 ),
               ),
             ),
           ),
-          if (PageNumber > 0 && PageNumber < 6) //돌아가기 버튼
-            Positioned(
-              bottom: 60,
-              left: PageNumber == 5 ? 52 : 147,
-              child: Returnbutton(
-                onTap: () {
-                  setState(() {
-                    PageNumber--;
-                    if (PageNumber == 0) {
-                      showButton = true;
-                    }
-                  });
-                },
+
+          Positioned.fill(
+            child: AnimatedSwitcher(
+              duration: fade,
+              child: content(),
+            ),
+          ),
+
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: PageNumber >= 1 && PageNumber <= 5 ? 1.0 : 0.0,
+                duration: fade,
+                child: ProgressBar(step: PageNumber > 5 ? 5 : PageNumber),
               ),
             ),
-          if (PageNumber == 5) //잘 모르겠어요 버튼
-            Positioned(
-              bottom: 60,
-              left: 167,
-              child: UnknownButton(
-                onTap: () => setState(() => PageNumber = 6),
-              ),
-            ),
-          if (PageNumber == 1) //이름 입력
-            Positioned(
-              top: 320.5,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Textfield(
-                  key: const ValueKey('name'),
-                  hint: '이름을 입력해주세요.',
-                  onValid: (name) {
+          ),
+
+          AnimatedPositioned(
+            duration: fade,
+            bottom: 60,
+            left: PageNumber == 5 ? 52 : 147,
+            child: IgnorePointer(
+              ignoring: PageNumber < 1 || PageNumber > 5,
+              child: AnimatedOpacity(
+                opacity: PageNumber >= 1 && PageNumber <= 5 ? 1.0 : 0.0,
+                duration: fade,
+                child: Returnbutton(
+                  onTap: () {
                     setState(() {
-                      userName = name;
-                      PageNumber = 2;
+                      if (fromConfirm) {
+                        fromConfirm = false;
+                        PageNumber = 6;
+                        return;
+                      }
+                      PageNumber--;
+                      if (PageNumber == 0) {
+                        showButton = true;
+                      }
                     });
                   },
                 ),
               ),
             ),
-          if (PageNumber == 2) //나이 입력
-            Positioned(
-              top: 320.5,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Textfield(
-                  key: const ValueKey('age'),
-                  hint: '나이를 입력해주세요.',
-                  isAge: true,
-                  onValid: (age) {
-                    setState(() {
-                      userAge = int.parse(age);
-                      PageNumber = 3;
-                    });
+          ),
+
+          Positioned(
+            bottom: 60,
+            left: 167,
+            child: IgnorePointer(
+              ignoring: PageNumber != 5,
+              child: AnimatedOpacity(
+                opacity: PageNumber == 5 ? 1.0 : 0.0,
+                duration: fade,
+                child: UnknownButton(
+                  onTap: () {
+                    birthTime = '모름';
+                    next(6);
                   },
                 ),
               ),
             ),
-          if (PageNumber == 3) //성별 버튼
-            Positioned(
-              top: 387,
-              left: 0,
-              right: 0,
-              child: Row(
-                mainAxisAlignment: .center,
-                children: [
-                  Gender_Button(
-                    icon: 'lib/assets/icons/female_24dp_E3E3E3_FILL0_wght100_GRAD0_opsz24.svg',
-                    onTap: () => setState(() {
-                      gender = 'female';
-                      PageNumber = 4;
-                    }),
-                  ),
-                  const SizedBox(width: 24),
-                  Gender_Button(
-                    icon: 'lib/assets/icons/male_24dp_E3E3E3_FILL0_wght100_GRAD0_opsz24.svg',
-                    onTap: () => setState(() {
-                      gender = 'male';
-                      PageNumber = 4;
-                    }),
-                  ),
-                ],
-              ),
-            ),
-          if (PageNumber == 4) //달력
-            Positioned(
-              top: 305,
-              left: 5,
-              right: 0,
-              child: Center(
-                child: Calendar(age: userAge, onSelect: (date) => setState(() => PageNumber = 5))
-              ),
-            ),
-          if (PageNumber == 5) //시계
-            const Positioned(
-              top: 305, left: 0, right: 0,
-              child:Center(
-                child: TimePicker(),
-              ),
-            ),
-          if (PageNumber >= 1 && PageNumber <= 5) //진행도
-            Positioned(
-              key: const ValueKey('progress'),
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: ProgressBar(step: PageNumber),
-            ),
+          ),
         ],
       ),
     );

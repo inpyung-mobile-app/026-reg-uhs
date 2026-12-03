@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 class Textfield extends StatefulWidget {
   final String hint;
-  final bool isAge; // true면 나이 칸, false면 이름 칸
+  final bool isAge;
   final void Function(String value)? onValid;
 
   const Textfield({
     super.key,
     required this.hint,
-    this.isAge = false, // 안 적으면 이름 칸
+    this.isAge = false,
     this.onValid,
   });
 
@@ -19,6 +19,13 @@ class Textfield extends StatefulWidget {
 class _TextfieldState extends State<Textfield> {
   final TextEditingController _controller = TextEditingController();
   String? _error;
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() {}));
+  }
 
   String? _validateName(String text) {
     if (text.isEmpty) return '이름을 입력해주세요.';
@@ -37,7 +44,6 @@ class _TextfieldState extends State<Textfield> {
     return null;
   }
 
-  // 엔터를 눌렀을 때 실행
   void _submit(String value) {
     final text = value.trim();
 
@@ -57,6 +63,7 @@ class _TextfieldState extends State<Textfield> {
 
   @override
   void dispose() {
+    _focus.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -65,56 +72,62 @@ class _TextfieldState extends State<Textfield> {
   Widget build(BuildContext context) {
     return SizedBox(
       width: 284,
-      child: TextField(
-        controller: _controller,
-        textAlignVertical: TextAlignVertical.center,
-        keyboardType: widget.isAge ? TextInputType.number : TextInputType.text,
-        maxLines: 1,
-        textInputAction: TextInputAction.done,
-        onSubmitted: _submit,
-        cursorColor: Colors.white,
-        style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-          color: Colors.white,
-        ),
-        decoration: InputDecoration(
-          constraints: const BoxConstraints.tightFor(height: 53),
-          isDense: true,
-          hintText: widget.hint,
-          hintStyle: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
-            color: Colors.white.withValues(alpha: 0.6),
-            letterSpacing: -0.2,
-          ),
-          errorText: _error,
-          errorStyle: const TextStyle(fontSize: 12, color: Color(0xffFF9AA2)),
-          contentPadding:
-          const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(33),
-            borderSide: BorderSide(
-              color: Colors.white.withValues(alpha: 0.6),
-              width: 0.4,
+      child: Column(
+        mainAxisSize: .min,
+        crossAxisAlignment: .start,
+        children: [
+          GestureDetector(
+            behavior: .opaque,
+            onTap: _focus.requestFocus,
+            child: Container(
+              height: 53,
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              alignment: .center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(33),
+                border: Border.all(
+                  color: _error == null
+                      ? Colors.white.withValues(alpha: 0.6)
+                      : const Color(0xffFF9AA2),
+                  width: _error != null || _focus.hasFocus ? 1 : 0.4,
+                ),
+              ),
+              child: TextField(
+                controller: _controller,
+                focusNode: _focus,
+                keyboardType: widget.isAge ? TextInputType.number : TextInputType.text,
+                maxLines: 1,
+                textInputAction: TextInputAction.done,
+                onSubmitted: _submit,
+                cursorColor: Colors.white,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
+                ),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  border: InputBorder.none,
+                  hintText: widget.hint,
+                  hintStyle: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white.withValues(alpha: 0.6),
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ),
             ),
           ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(33),
-            borderSide: BorderSide(
-              color: Colors.white.withValues(alpha: 0.6),
-              width: 1,
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 22, top: 6),
+              child: Text(
+                _error!,
+                style: const TextStyle(fontSize: 12, color: Color(0xffFF9AA2)),
+              ),
             ),
-          ),
-          errorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(33),
-            borderSide: const BorderSide(color: Color(0xffFF9AA2), width: 1),
-          ),
-          focusedErrorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(33),
-            borderSide: const BorderSide(color: Color(0xffFF9AA2), width: 1),
-          ),
-        ),
+        ],
       ),
     );
   }
